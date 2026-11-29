@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Assignments')}"></head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+    <header th:replace="~{fragments :: nav('assignments')}"></header>
+
+    <main class="max-w-5xl mx-auto px-4 py-8">
+        <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+            <div>
+                <h1 class="text-2xl font-semibold text-slate-900">Assignments</h1>
+                <p class="mt-1 text-sm text-slate-500">Create an assignment, share its join code, and compare all student submissions at once.</p>
+            </div>
+            <a th:href="@{/teacher/assignments/new}" class="btn btn-primary">New assignment</a>
+        </div>
+
+        <div th:replace="~{fragments :: flash}"></div>
+
+        <div class="card">
+            <div th:if="${rows.isEmpty()}" class="py-14 text-center">
+                <p class="text-slate-600">You have not created any assignments yet.</p>
+                <a th:href="@{/teacher/assignments/new}" class="btn btn-primary mt-4">Create your first assignment</a>
+            </div>
+
+            <div th:unless="${rows.isEmpty()}" class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                    <thead>
+                        <tr class="border-b border-slate-200 text-slate-500">
+                            <th class="px-5 py-3 font-medium">Title</th>
+                            <th class="px-5 py-3 font-medium">Due</th>
+                            <th class="px-5 py-3 font-medium">Status</th>
+                            <th class="px-5 py-3 font-medium">Joined</th>
+                            <th class="px-5 py-3 font-medium">Submitted</th>
+                            <th class="px-5 py-3 font-medium">Analysis</th>
+                            <th class="px-5 py-3"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="row : ${rows}" class="border-b border-slate-100 last:border-0 hover:bg-slate-50">
+                            <td class="px-5 py-3 font-medium text-slate-900" th:text="${row.title()}"></td>
+                            <td class="px-5 py-3 text-slate-600 whitespace-nowrap" th:text="${row.dueAt()}"></td>
+                            <td class="px-5 py-3">
+                                <span th:text="${row.statusLabel()}"
+                                      th:class="${row.accepting()} ? 'badge badge-green' : 'badge badge-slate'"></span>
+                            </td>
+                            <td class="px-5 py-3 text-slate-700" th:text="${row.enrolled()}"></td>
+                            <td class="px-5 py-3 text-slate-700" th:text="${row.submitted()}"></td>
+                            <td class="px-5 py-3">
+                                <span th:if="${row.analysed()}" class="badge badge-blue">Done</span>
+                                <span th:unless="${row.analysed()}" class="text-slate-400">Not run</span>
+                            </td>
+                            <td class="px-5 py-3 text-right">
+                                <a th:href="@{/teacher/assignments/{id}(id=${row.id()})}" class="text-blue-700 hover:underline">Open</a>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</body>
+</html>
