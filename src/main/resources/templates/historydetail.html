@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Check details')}"></head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+    <header th:replace="~{fragments :: nav('history')}"></header>
+
+    <main class="max-w-5xl mx-auto px-4 py-8">
+        <a th:href="@{/history}" class="text-sm text-blue-700 hover:underline">&larr; Back to History</a>
+
+        <div class="mt-3 mb-2">
+            <h1 class="text-2xl font-semibold text-slate-900" th:text="${detail.typeLabel()}"></h1>
+            <p class="mt-1 text-sm text-slate-500" th:text="${detail.createdAt()}"></p>
+        </div>
+
+        <!-- result block (same layout as on the Check page) -->
+        <div th:if="${detail.similarity()}">
+            <div th:replace="~{fragments :: similarityResult(${result}, ${detail.flagged()}, ${detail.textA()}, ${detail.textB()})}"></div>
+        </div>
+        <div th:unless="${detail.similarity()}">
+            <div th:replace="~{fragments :: aiResult(${aiResult}, ${detail.flagged()}, ${detail.textA()})}"></div>
+        </div>
+
+        <!-- submitted text -->
+        <h2 class="mt-8 mb-3 text-base font-semibold text-slate-900">Submitted text</h2>
+
+        <div th:if="${detail.similarity()}" class="grid md:grid-cols-2 gap-5">
+            <div class="card p-5">
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="text-sm font-medium text-slate-900">Submission A</h3>
+                    <span class="badge badge-slate" th:text="${detail.sourceA()}"></span>
+                </div>
+                <div class="textbox" th:text="${detail.textA()}"></div>
+            </div>
+            <div class="card p-5">
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="text-sm font-medium text-slate-900">Submission B</h3>
+                    <span class="badge badge-slate" th:text="${detail.sourceB()}"></span>
+                </div>
+                <div class="textbox" th:text="${detail.textB()}"></div>
+            </div>
+        </div>
+
+        <div th:unless="${detail.similarity()}" class="card p-5">
+            <div class="flex items-center justify-between mb-2">
+                <h3 class="text-sm font-medium text-slate-900">Submission</h3>
+                <span class="badge badge-slate" th:text="${detail.sourceA()}"></span>
+            </div>
+            <div class="textbox" th:text="${detail.textA()}"></div>
+        </div>
+    </main>
+</body>
+</html>
