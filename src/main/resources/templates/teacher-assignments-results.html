@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Results')}"></head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+    <header th:replace="~{fragments :: nav('assignments')}"></header>
+
+    <main class="max-w-5xl mx-auto px-4 py-8">
+        <a th:href="@{/teacher/assignments/{id}(id=${r.id()})}" class="text-sm text-blue-700 hover:underline">&larr; Back to assignment</a>
+        <h1 class="mt-3 text-2xl font-semibold text-slate-900" th:text="${r.title()}"></h1>
+        <p class="mt-1 mb-6 text-sm text-slate-500" th:if="${r.analysed()}">
+            Analysis run <span th:text="${r.analysedAt()}"></span> &middot;
+            flag threshold <span th:text="${r.thresholdPercent() + '%'}"></span>
+        </p>
+
+        <div th:replace="~{fragments :: flash}"></div>
+
+        <div th:if="${!r.analysed()}" class="card py-14 text-center">
+            <p class="text-slate-600">The analysis has not been run yet.</p>
+            <a th:href="@{/teacher/assignments/{id}(id=${r.id()})}" class="btn btn-primary mt-4">Go to assignment</a>
+        </div>
+
+        <div th:if="${r.analysed()}" class="space-y-5">
+            <p th:if="${r.staleCount() > 0}"
+               class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
+                <span th:text="${r.staleCount()}"></span> submission(s) were added or changed after this analysis
+                (shown as "-" in the heatmap). Run the analysis again from the assignment page.
+            </p>
+
+            <!-- heatmap -->
+            <div class="card p-5">
+                <h2 class="text-base font-semibold text-slate-900">Similarity heatmap</h2>
+                <p class="mt-1 mb-4 text-sm text-slate-500">Click any cell to compare that pair side by side. A dark outline marks a flagged pair.</p>
+
+                <div class="overflow-x-auto">
+                    <table class="border-separate text-xs" style="border-spacing: 2px;">
+                        <thead>
+                            <tr>
+                                <th></th>
+                                <th th:each="m, st : ${r.members()}" class="px-2 py-1 font-medium text-slate-500"
+                                    th:text="'#' + ${st.count}" th:title="${m.label()}"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="row, rs : ${r.rows()}">
+                                <th class="pr-3 py-1 text-left font-medium text-slate-700 whitespace-nowrap">
+                                    <span class="text-slate-400" th:text="'#' + ${rs.count}"></span>
+                                    <span th:text="${r.members().get(rs.index).label()}"></span>
+                                </th>
+                                <td th:each="cell : ${row}" class="p-0">
+                                    <div th:if="${cell.diagonal() or !cell.compared()}"
+                                         class="w-14 h-10 flex items-center justify-center rounded"
+                                         th:style="'background:' + ${cell.background()} + ';color:' + ${cell.textColor()}"
+                                         th:text="${cell.diagonal()} ? '' : '-'"></div>
+                                    <a th:if="${!cell.diagonal() and cell.compared()}"
+                                       th:href="@{/teacher/assignments/{id}/diff(id=${r.id()},a=${cell.aId()},b=${cell.bId()})}"
+                                       th:class="${cell.flagged()} ? 'w-14 h-10 flex items-center justify-center rounded font-semibold ring-2 ring-slate-900' : 'w-14 h-10 flex items-center justify-center rounded'"
+                                       th:style="'background:' + ${cell.background()} + ';color:' + ${cell.textColor()}"
+                                       th:text="${cell.percent()}"></a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="flex items-center gap-2 mt-4 text-xs text-slate-500">
+                    <span>0%</span>
+                    <div class="h-2 w-40 rounded" style="background: linear-gradient(to right, hsl(120,70%,90%), hsl(60,70%,69%), hsl(0,70%,48%));"></div>
+                    <span>100%</span>
+                </div>
+            </div>
+
+            <!-- flagged pairs -->
+            <div class="card p-5">
+                <h2 class="text-base font-semibold text-slate-900 mb-3">Flagged pairs</h2>
+                <p th:if="${r.flagged().isEmpty()}" class="text-sm text-slate-500">
+                    No pair reached the threshold of <span th:text="${r.thresholdPercent() + '%'}"></span>.
+                </p>
+                <ul th:unless="${r.flagged().isEmpty()}" class="divide-y divide-slate-100">
+                    <li th:each="p : ${r.flagged()}" class="py-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+                        <span class="text-slate-800">
+                            <span class="font-medium" th:text="${p.aLabel()}"></span>
+                            <span class="text-slate-400">and</span>
+                            <span class="font-medium" th:text="${p.bLabel()}"></span>
+                        </span>
+                        <span class="flex items-center gap-4">
+                            <span class="badge badge-red" th:text="${p.percent() + '%'}"></span>
+                            <a th:href="@{/teacher/assignments/{id}/diff(id=${r.id()},a=${p.aId()},b=${p.bId()})}"
+                               class="text-blue-700 hover:underline">Compare side by side</a>
+                        </span>
+                    </li>
+                </ul>
+                <p class="mt-4 text-xs text-slate-400">A flag is a reason to look closer, not proof of copying. Review the highlighted passages before drawing conclusions.</p>
+            </div>
+
+            <!-- members key -->
+            <div class="card p-5">
+                <h2 class="text-base font-semibold text-slate-900 mb-3">Submissions in this analysis</h2>
+                <ul class="divide-y divide-slate-100 text-sm">
+                    <li th:each="m, st : ${r.members()}" class="py-2 flex justify-between">
+                        <span><span class="text-slate-400" th:text="'#' + ${st.count}"></span> <span th:text="${m.label()}"></span></span>
+                        <span class="text-slate-500" th:text="${m.wordCount() + ' words'}"></span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </main>
+</body>
+</html>
