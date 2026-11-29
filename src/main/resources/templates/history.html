@@ -1,1 +1,65 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('History')}"></head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+    <header th:replace="~{fragments :: nav('history')}"></header>
 
+    <main class="max-w-5xl mx-auto px-4 py-8">
+        <div class="mb-6">
+            <h1 class="text-2xl font-semibold text-slate-900">History</h1>
+            <p class="mt-1 text-sm text-slate-500">Every check you have run, newest first. Each row shows whether a PDF or pasted text was used.</p>
+        </div>
+
+        <!-- filter tabs -->
+        <div class="flex gap-6 mb-4 border-b border-slate-200 text-sm">
+            <a th:href="@{/history}"
+               th:class="${filter == 'all'} ? 'pb-3 -mb-px border-b-2 border-blue-700 text-blue-700 font-medium' : 'pb-3 text-slate-500 hover:text-slate-800'">All</a>
+            <a th:href="@{/history(type='similarity')}"
+               th:class="${filter == 'similarity'} ? 'pb-3 -mb-px border-b-2 border-blue-700 text-blue-700 font-medium' : 'pb-3 text-slate-500 hover:text-slate-800'">Text Similarity</a>
+            <a th:href="@{/history(type='ai')}"
+               th:class="${filter == 'ai'} ? 'pb-3 -mb-px border-b-2 border-blue-700 text-blue-700 font-medium' : 'pb-3 text-slate-500 hover:text-slate-800'">AI Content</a>
+        </div>
+
+        <div class="card">
+            <!-- empty state -->
+            <div th:if="${rows.isEmpty()}" class="py-14 text-center">
+                <p class="text-slate-600">No checks to show yet.</p>
+                <a th:href="@{/}" class="btn btn-primary mt-4">Run a check</a>
+            </div>
+
+            <div th:unless="${rows.isEmpty()}" class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                    <thead>
+                        <tr class="border-b border-slate-200 text-slate-500">
+                            <th class="px-5 py-3 font-medium">Date</th>
+                            <th class="px-5 py-3 font-medium">Type</th>
+                            <th class="px-5 py-3 font-medium">Input</th>
+                            <th class="px-5 py-3 font-medium">Result</th>
+                            <th class="px-5 py-3 font-medium">Status</th>
+                            <th class="px-5 py-3"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="row : ${rows}" class="border-b border-slate-100 last:border-0 hover:bg-slate-50">
+                            <td class="px-5 py-3 text-slate-600 whitespace-nowrap" th:text="${row.createdAt()}"></td>
+                            <td class="px-5 py-3">
+                                <span th:text="${row.typeLabel()}"
+                                      th:class="${row.similarity()} ? 'badge badge-blue' : 'badge badge-slate'"></span>
+                            </td>
+                            <td class="px-5 py-3 text-slate-700" th:text="${row.input()}"></td>
+                            <td class="px-5 py-3 text-slate-700" th:text="${row.result()}"></td>
+                            <td class="px-5 py-3">
+                                <span th:if="${row.flagged()}" class="badge badge-red">Flagged</span>
+                                <span th:unless="${row.flagged()}" class="badge badge-green">Clear</span>
+                            </td>
+                            <td class="px-5 py-3 text-right">
+                                <a th:href="@{/history/{id}(id=${row.id()})}" class="text-blue-700 hover:underline">View</a>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</body>
+</html>
