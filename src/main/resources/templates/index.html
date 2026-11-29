@@ -1,145 +1,82 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>Similarity & AI-Content Checker — Prototype</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="bg-gray-100 min-h-screen p-8">
-    <!-- NEW: logout button (POST + CSRF token, required by Spring Security) -->
-    <form th:action="@{/logout}" method="post" class="max-w-3xl mx-auto mb-4 text-right">
-        <button type="submit" class="text-sm text-gray-500 underline">Log out</button>
-    </form>
-    <div class="max-w-3xl mx-auto bg-white p-6 rounded-lg shadow-md">
-        <h1 class="text-2xl font-bold mb-1 text-gray-800">Submission Checker</h1>
-        <p class="text-sm text-gray-500 mb-6">Prototype — paste text or upload a PDF, then submit</p>
+<head th:replace="~{fragments :: head('Check')}"></head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+    <header th:replace="~{fragments :: nav('check')}"></header>
 
-        <div class="flex gap-2 mb-6 border-b">
+    <main class="max-w-5xl mx-auto px-4 py-8">
+        <div class="mb-6">
+            <h1 class="text-2xl font-semibold text-slate-900">Check a submission</h1>
+            <p class="mt-1 text-sm text-slate-500">Paste text or upload a PDF, then run a check. Every check is saved to your History.</p>
+        </div>
+
+        <!-- mode tabs -->
+        <div class="flex gap-6 mb-6 border-b border-slate-200 text-sm">
             <a th:href="@{/(mode='similarity')}"
-               th:class="${mode == 'similarity'} ? 'px-4 py-2 border-b-2 border-blue-600 text-blue-600 font-semibold' : 'px-4 py-2 text-gray-500 hover:text-gray-700'">
+               th:class="${mode == 'similarity'} ? 'pb-3 -mb-px border-b-2 border-blue-700 text-blue-700 font-medium' : 'pb-3 text-slate-500 hover:text-slate-800'">
                Text Similarity
             </a>
             <a th:href="@{/(mode='ai')}"
-               th:class="${mode == 'ai'} ? 'px-4 py-2 border-b-2 border-blue-600 text-blue-600 font-semibold' : 'px-4 py-2 text-gray-500 hover:text-gray-700'">
+               th:class="${mode == 'ai'} ? 'pb-3 -mb-px border-b-2 border-blue-700 text-blue-700 font-medium' : 'pb-3 text-slate-500 hover:text-slate-800'">
                AI Content Check
             </a>
         </div>
 
+        <!-- ============ TEXT SIMILARITY ============ -->
         <div th:if="${mode == 'similarity'}">
-            <form th:action="@{/check}" method="post" enctype="multipart/form-data" class="space-y-4">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Submission A</label>
-                    <textarea name="submissionA" rows="6"
-                              class="w-full p-3 border rounded-lg focus:ring focus:ring-blue-300"
-                              th:text="${submissionA}"
-                              placeholder="Paste the first submission here, or upload a PDF below..."></textarea>
-                    <input type="file" name="fileA" accept="application/pdf"
-                           class="mt-1 text-sm text-gray-500">
+            <form th:action="@{/check}" method="post" enctype="multipart/form-data" class="card p-5">
+                <div class="grid md:grid-cols-2 gap-5">
+                    <div>
+                        <label class="label">Submission A</label>
+                        <textarea name="submissionA" rows="9" class="field"
+                                  th:text="${submissionA}"
+                                  placeholder="Paste the first submission here, or upload a PDF below..."></textarea>
+                        <input type="file" name="fileA" accept="application/pdf"
+                               class="mt-2 text-sm text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200">
+                    </div>
+                    <div>
+                        <label class="label">Submission B</label>
+                        <textarea name="submissionB" rows="9" class="field"
+                                  th:text="${submissionB}"
+                                  placeholder="Paste the second submission here, or upload a PDF below..."></textarea>
+                        <input type="file" name="fileB" accept="application/pdf"
+                               class="mt-2 text-sm text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200">
+                    </div>
                 </div>
-
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Submission B</label>
-                    <textarea name="submissionB" rows="6"
-                              class="w-full p-3 border rounded-lg focus:ring focus:ring-blue-300"
-                              th:text="${submissionB}"
-                              placeholder="Paste the second submission here, or upload a PDF below..."></textarea>
-                    <input type="file" name="fileB" accept="application/pdf"
-                           class="mt-1 text-sm text-gray-500">
+                <div class="mt-5 flex items-center gap-4">
+                    <button type="submit" class="btn btn-primary">Compare</button>
+                    <span class="text-xs text-slate-400">Pairs scoring 70% or higher are flagged for review.</span>
                 </div>
-
-                <button type="submit"
-                        class="bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700">
-                    Compare
-                </button>
             </form>
 
-            <div th:if="${result != null}" class="mt-6 p-4 bg-gray-50 border rounded-lg">
-                <h2 class="text-lg font-semibold mb-2">Result</h2>
-
-                <p>
-                    <strong>Overall similarity:</strong>
-                    <span th:text="${result.overallPercent()} + '%'"
-                          th:class="${flagged} ? 'text-red-600 font-bold' : 'text-green-600 font-bold'"></span>
-                    <span th:if="${flagged}" class="ml-2 text-xs uppercase tracking-wide text-red-600 font-semibold">Flagged</span>
-                </p>
-
-                <p class="text-sm text-gray-600 mt-2">
-                    Cosine similarity (word-frequency vectors): <span th:text="${result.cosinePercent()} + '%'"></span>
-                </p>
-
-                <p class="text-sm text-gray-600" th:if="${result.usedLevenshtein()}">
-                    Levenshtein similarity (short-text check): <span th:text="${result.levenshteinPercent()} + '%'"></span>
-                </p>
-
-                <form th:if="${result != null}" th:action="@{/export-pdf}" method="post" class="mt-4">
-                    <input type="hidden" name="submissionA" th:value="${submissionA}">
-                    <input type="hidden" name="submissionB" th:value="${submissionB}">
-                    <button type="submit"
-                            class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 text-sm">
-                        Download Report (PDF)
-                    </button>
-                </form>
+            <div th:if="${result != null}">
+                <div th:replace="~{fragments :: similarityResult(${result}, ${flagged}, ${submissionA}, ${submissionB})}"></div>
             </div>
         </div>
 
+        <!-- ============ AI CONTENT CHECK ============ -->
         <div th:if="${mode == 'ai'}">
-            <p class="text-xs text-amber-600 mb-4">
-                Heuristic-based, in-house scoring (no third-party API) — based on sentence-length
-                variability and lexical diversity. Prototype-stage signal, not a trained classifier.
+            <p class="mb-4 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
+                Heuristic-based, in-house scoring (no third-party API), based on sentence-length
+                variability and lexical diversity. A prototype-stage signal, not a trained classifier.
             </p>
 
-            <form th:action="@{/check-ai}" method="post" enctype="multipart/form-data" class="space-y-4">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Submission</label>
-                    <textarea name="content" rows="10"
-                              class="w-full p-3 border rounded-lg focus:ring focus:ring-blue-300"
-                              th:text="${aiContent}"
-                              placeholder="Paste the submission to check here, or upload a PDF below..."></textarea>
-                    <input type="file" name="file" accept="application/pdf"
-                           class="mt-1 text-sm text-gray-500">
+            <form th:action="@{/check-ai}" method="post" enctype="multipart/form-data" class="card p-5">
+                <label class="label">Submission</label>
+                <textarea name="content" rows="12" class="field"
+                          th:text="${aiContent}"
+                          placeholder="Paste the submission to check here, or upload a PDF below..."></textarea>
+                <input type="file" name="file" accept="application/pdf"
+                       class="mt-2 text-sm text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200">
+                <div class="mt-5">
+                    <button type="submit" class="btn btn-primary">Analyze</button>
                 </div>
-
-                <button type="submit"
-                        class="bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700">
-                    Analyze
-                </button>
             </form>
 
-            <div th:if="${aiResult != null}" class="mt-6 p-4 bg-gray-50 border rounded-lg">
-                <h2 class="text-lg font-semibold mb-2">Result</h2>
-
-                <p>
-                    <strong>AI-content likelihood:</strong>
-                    <span th:text="${aiResult.aiLikelihoodPercent()} + '%'"
-                          th:class="${aiFlagged} ? 'text-red-600 font-bold' : 'text-green-600 font-bold'"></span>
-                    <span th:if="${aiFlagged}" class="ml-2 text-xs uppercase tracking-wide text-red-600 font-semibold">Likely AI</span>
-                </p>
-
-                <p class="text-sm text-gray-600 mt-2">
-                    Sentence-length burstiness: <span th:text="${aiResult.burstinessPercent()} + '%'"></span>
-                    <span class="text-gray-400">(lower = more uniform = more AI-like)</span>
-                </p>
-
-                <p class="text-sm text-gray-600">
-                    Lexical diversity: <span th:text="${aiResult.lexicalDiversityPercent()} + '%'"></span>
-                    <span class="text-gray-400">(lower = more repetitive = more AI-like)</span>
-                </p>
-
-                <p class="text-xs text-gray-400 mt-3">
-                    Based on <span th:text="${aiResult.sentenceCount()}"></span> sentences,
-                    <span th:text="${aiResult.wordCount()}"></span> words. Threshold for flagging
-                    is fixed at 60% in this prototype.
-                </p>
-
-                <form th:if="${aiResult != null}" th:action="@{/export-pdf-ai}" method="post" class="mt-4">                    
-                    <input type="hidden" name="content" th:value="${aiContent}">
-                    <button type="submit"
-                            class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 text-sm">
-                        Download Report (PDF)
-                    </button>
-                </form>
+            <div th:if="${aiResult != null}">
+                <div th:replace="~{fragments :: aiResult(${aiResult}, ${aiFlagged}, ${aiContent})}"></div>
             </div>
         </div>
-    </div>
+    </main>
 </body>
 </html>
